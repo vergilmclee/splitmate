@@ -1,6 +1,6 @@
 // src/lib/email.ts
 
-const RESEND_API_KEY = process.env.RESEND_API || process.env.RESEND_API_KEY || "re_JeB43pja_8cbWQquaCnYmF5qqCdWBBYMY";
+const RESEND_API_KEY = process.env.RESEND_API || process.env.RESEND_API_KEY;
 
 export async function sendNotificationEmail({
   to,
@@ -13,6 +13,11 @@ export async function sendNotificationEmail({
   text?: string;
   html?: string;
 }) {
+
+  if (!RESEND_API_KEY) {
+    throw new Error('Missing RESEND_API_KEY/RESEND_API environment variable');
+  }
+
   const payload = {
     from: "SplitMate <notify@splitmate.ai>",
     to,

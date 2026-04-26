@@ -3,12 +3,23 @@
  * AI-powered expense splitting through conversational interface
  */
 
-// Hardcoded Telegram Bot Token (replace with your actual bot token)
-const TELEGRAM_BOT_TOKEN = "botfefefe:fefef";
-const TELEGRAM_API_URL = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`;
+// Read secrets from Cloudflare Worker environment bindings.
+const TELEGRAM_BOT_TOKEN = globalThis.TELEGRAM_BOT_TOKEN;
+const OPENAI_API_KEY = globalThis.OPENAI_API_KEY;
 
-// OpenAI API Configuration (you'll need to set this in Cloudflare Worker environment variables)
-const OPENAI_API_KEY = "sk-proj-fefefef"; // Set this in CF Worker environment variables
+function getRequiredConfig() {
+  if (!TELEGRAM_BOT_TOKEN) {
+    throw new Error('Missing TELEGRAM_BOT_TOKEN environment binding');
+  }
+
+  if (!OPENAI_API_KEY) {
+    throw new Error('Missing OPENAI_API_KEY environment binding');
+  }
+
+  return {
+    TELEGRAM_API_URL: `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}`,
+  };
+}
 
 // Main Worker Event Listener
 addEventListener('fetch', event => {
@@ -19,6 +30,7 @@ addEventListener('fetch', event => {
  * Main request handler
  */
 async function handleRequest(request) {
+  getRequiredConfig()
   const url = new URL(request.url)
   
   // Handle Telegram webhook
@@ -444,7 +456,7 @@ async function setupWebhook(request) {
   const url = new URL(request.url)
   const webhookUrl = `${url.origin}/webhook`
   
-  const response = await fetch(`${TELEGRAM_API_URL}/setWebhook`, {
+  const response = await fetch(`${getRequiredConfig().TELEGRAM_API_URL}/setWebhook`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -474,7 +486,7 @@ async function sendMessage(chatId, text, replyMarkup = null) {
     payload.reply_markup = replyMarkup
   }
   
-  const response = await fetch(`${TELEGRAM_API_URL}/sendMessage`, {
+  const response = await fetch(`${getRequiredConfig().TELEGRAM_API_URL}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -499,7 +511,7 @@ async function editMessage(chatId, messageId, text, replyMarkup = null) {
     payload.reply_markup = replyMarkup
   }
   
-  const response = await fetch(`${TELEGRAM_API_URL}/editMessageText`, {
+  const response = await fetch(`${getRequiredConfig().TELEGRAM_API_URL}/editMessageText`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
@@ -512,7 +524,7 @@ async function editMessage(chatId, messageId, text, replyMarkup = null) {
  * Send chat action (typing, upload_photo, etc.)
  */
 async function sendChatAction(chatId, action) {
-  const response = await fetch(`${TELEGRAM_API_URL}/sendChatAction`, {
+  const response = await fetch(`${getRequiredConfig().TELEGRAM_API_URL}/sendChatAction`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -537,7 +549,7 @@ async function answerCallbackQuery(callbackQueryId, text = null) {
     payload.show_alert = true
   }
   
-  const response = await fetch(`${TELEGRAM_API_URL}/answerCallbackQuery`, {
+  const response = await fetch(`${getRequiredConfig().TELEGRAM_API_URL}/answerCallbackQuery`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
